@@ -39,6 +39,9 @@ postgres = [
 [tool.setuptools]
 package-dir = { "" = "src" }
 
+[tool.setuptools.cmdclass]
+build_py = "build_support.BuildPy"
+
 [tool.setuptools.packages.find]
 where = ["src"]
 

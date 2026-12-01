@@ -11,7 +11,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import pytest
-import statsmodels.api as sm
+from statsmodels.genmod.families import Binomial, Poisson
 import statsmodels.formula.api as smf
 
 from delivery_pulse.generation import GenerationConfig, generate_dataset
@@ -46,7 +46,7 @@ def test_crude_and_adjusted_binary_effects() -> None:
     fitted = smf.glm(
         "outcome ~ exposure + control",
         data=frame,
-        family=sm.families.Binomial(),
+        family=Binomial(),
     ).fit(cov_type="HC3")
     adjusted, adjusted_low, adjusted_high = standardized_risk_difference(
         fitted, frame, "exposure"
@@ -69,7 +69,7 @@ def test_poisson_offset_recovers_rate_ratio() -> None:
     model = smf.glm(
         "events ~ exposed",
         data=frame,
-        family=sm.families.Poisson(),
+        family=Poisson(),
         offset=np.log(frame["exposure"]),
     ).fit()
 

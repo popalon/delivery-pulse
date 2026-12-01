@@ -34,7 +34,8 @@ class ProjectPaths:
 
 def get_project_root() -> Path:
     """Return the project root inferred from the src-layout package location."""
-    return Path(__file__).resolve().parents[2]
+    candidate = Path(__file__).resolve().parents[2]
+    return candidate if (candidate / "pyproject.toml").is_file() else Path.cwd()
 
 
 def get_project_paths(project_root: Path | None = None) -> ProjectPaths:
@@ -60,3 +61,14 @@ def create_local_directories(project_root: Path | None = None) -> ProjectPaths:
     for directory in paths.local_directories():
         directory.mkdir(parents=True, exist_ok=True)
     return paths
+
+
+def get_sql_root() -> Path:
+    """Use checkout SQL when present, otherwise the installed wheel resources."""
+    checkout = Path(__file__).resolve().parents[2] / "sql"
+    if checkout.is_dir():
+        return checkout
+    packaged = Path(__file__).resolve().parent / "sql"
+    if not packaged.is_dir():
+        raise FileNotFoundError("DeliveryPulse SQL resources are not installed")
+    return packaged
