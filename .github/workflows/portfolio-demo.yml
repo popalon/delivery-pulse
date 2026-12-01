@@ -11,7 +11,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
-      PORTFOLIO_OUTPUT: ${{ github.workspace }}/../portfolio-output
       MPLBACKEND: Agg
       OPENBLAS_NUM_THREADS: '2'
       POSTGRES_DB: delivery_pulse
@@ -20,8 +19,11 @@ jobs:
       POSTGRES_PORT: '5432'
       METABASE_PORT: '3000'
       DELIVERY_PULSE_TEST_POSTGRES: 'host=127.0.0.1 port=5432 dbname=delivery_pulse user=portfolio_ci password=synthetic-ci-only'
-      DP_WARNINGS_JSON: ${{ github.workspace }}/../portfolio-output/pytest-warnings.json
     steps:
+      - name: Set disposable runtime paths
+        run: |
+          echo "PORTFOLIO_OUTPUT=$RUNNER_TEMP/portfolio-output" >> "$GITHUB_ENV"
+          echo "DP_WARNINGS_JSON=$RUNNER_TEMP/portfolio-output/pytest-warnings.json" >> "$GITHUB_ENV"
       - uses: actions/checkout@v6
         with:
           fetch-depth: 0
