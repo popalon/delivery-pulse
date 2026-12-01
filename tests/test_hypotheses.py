@@ -11,8 +11,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import pytest
-from statsmodels.genmod.families import Binomial, Poisson
 import statsmodels.formula.api as smf
+from statsmodels.genmod.families import Binomial, Poisson
 
 from delivery_pulse.generation import GenerationConfig, generate_dataset
 from delivery_pulse.hypotheses._binary import fit_binary_hypothesis

@@ -11,7 +11,7 @@ BASE = "http://127.0.0.1:3000"
 
 
 def api(path: str, payload: object = None, session: str | None = None) -> object:
-    headers = {"Content-Type":"application/json"}
+    headers = {"Content-Type": "application/json"}
     if session:
         headers["X-Metabase-Session"] = session
     body = json.dumps(payload).encode() if payload is not None else None
@@ -34,33 +34,70 @@ def main() -> None:
     token = properties.get("setup-token")
     # This account exists only inside the disposable CI container.
     password = "SyntheticPortfolioCI_42!"
-    api("/api/setup", {
-        "token":token,
-        "user":{"first_name":"Portfolio", "last_name":"CI",
-            "email":"portfolio@example.invalid", "password":password},
-        "prefs":{"site_name":"Synthetic DeliveryPulse", "site_locale":"en",
-            "allow_tracking":False},
-    })
-    session = api("/api/session", {
-        "username":"portfolio@example.invalid", "password":password,
-    })["id"]
-    database = api("/api/database", {
-        "name":"Synthetic DeliveryPulse", "engine":"postgres",
-        "details":{"host":"postgres", "port":5432, "dbname":"delivery_pulse",
-            "user":"portfolio_ci", "password":os.environ["POSTGRES_PASSWORD"],
-            "ssl":False},
-    }, session)
-    query = api("/api/dataset", {
-        "database":database["id"], "type":"native", "native":{"query":
-            "SELECT COUNT(*) AS deliveries FROM analytics.delivery_performance_mart"},
-        "parameters":[],
-    }, session)
+    api(
+        "/api/setup",
+        {
+            "token": token,
+            "user": {
+                "first_name": "Portfolio",
+                "last_name": "CI",
+                "email": "portfolio@example.invalid",
+                "password": password,
+            },
+            "prefs": {
+                "site_name": "Synthetic DeliveryPulse",
+                "site_locale": "en",
+                "allow_tracking": False,
+            },
+        },
+    )
+    session = api(
+        "/api/session",
+        {
+            "username": "portfolio@example.invalid",
+            "password": password,
+        },
+    )["id"]
+    database = api(
+        "/api/database",
+        {
+            "name": "Synthetic DeliveryPulse",
+            "engine": "postgres",
+            "details": {
+                "host": "postgres",
+                "port": 5432,
+                "dbname": "delivery_pulse",
+                "user": "portfolio_ci",
+                "password": os.environ["POSTGRES_PASSWORD"],
+                "ssl": False,
+            },
+        },
+        session,
+    )
+    query = api(
+        "/api/dataset",
+        {
+            "database": database["id"],
+            "type": "native",
+            "native": {
+                "query": ("SELECT COUNT(*) AS deliveries "
+                    "FROM analytics.delivery_performance_mart")
+            },
+            "parameters": [],
+        },
+        session,
+    )
     assert query.get("status") == "completed", query.get("error")
     rows = query["data"]["rows"]
     assert rows == [[50000]], rows
-    result = {"status":"PASS", "health":"ok", "postgres_query_rows":rows,
-        "metabase_version":properties.get("version"),
-        "scope":"Real Metabase native SQL query; six portfolio figures are Python exports"}
+    result = {
+        "status": "PASS",
+        "health": "ok",
+        "postgres_query_rows": rows,
+        "metabase_version": properties.get("version"),
+        "scope": ("Real Metabase native SQL query; "
+            "six portfolio figures are Python exports"),
+    }
     output = Path(os.environ["PORTFOLIO_OUTPUT"]) / "metabase-smoke.json"
     output.write_text(json.dumps(result, indent=2) + "\n")
     print("METABASE_SMOKE", json.dumps(result))

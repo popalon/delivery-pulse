@@ -16,8 +16,21 @@ def pytest_warning_recorded(warning_message, when, nodeid, location):
 def pytest_sessionfinish(session, exitstatus):
     output = Path(os.environ["DP_WARNINGS_JSON"])
     output.parent.mkdir(parents=True, exist_ok=True)
-    output.write_text(json.dumps({
-        "total":sum(COUNTS.values()),
-        "warnings":[{"category":key[0],"message":key[1],"file":key[2],"count":count}
-            for key, count in sorted(COUNTS.items())],
-    },indent=2) + "\n")
+    output.write_text(
+        json.dumps(
+            {
+                "total": sum(COUNTS.values()),
+                "warnings": [
+                    {
+                        "category": key[0],
+                        "message": key[1],
+                        "file": key[2],
+                        "count": count,
+                    }
+                    for key, count in sorted(COUNTS.items())
+                ],
+            },
+            indent=2,
+        )
+        + "\n"
+    )

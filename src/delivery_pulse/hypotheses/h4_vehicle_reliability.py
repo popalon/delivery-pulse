@@ -6,8 +6,8 @@ from typing import Any
 
 import numpy as np
 import pandas as pd
-from statsmodels.genmod.families import Poisson
 import statsmodels.formula.api as smf
+from statsmodels.genmod.families import Poisson
 
 from delivery_pulse.hypotheses.diagnostics import (
     capture_model_fit,

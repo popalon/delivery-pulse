@@ -76,9 +76,7 @@ def build_figures(
     """Build the seven pre-specified hypothesis figures."""
     by_id = {result.hypothesis_id: result for result in results}
     paths = {
-        f"{key.lower()}_effect": _effect_chart(
-            by_id[key], output_dir / filename, title
-        )
+        f"{key.lower()}_effect": _effect_chart(by_id[key], output_dir / filename, title)
         for key, filename, title in (
             ("H1", "01_h1_loading_delay.png", "H1: loading delay и риск опоздания"),
             ("H2", "02_h2_express.png", "H2: express против standard"),
@@ -126,7 +124,9 @@ def build_figures(
             & (coefficients["model_name"] == "customer_fixed_effects_hc3")
             & coefficients["term"].str.startswith("C(customer_id)")
         ].copy()
-        h5 = h5.reindex(h5["estimate"].abs().sort_values(ascending=False).index).head(15)
+        h5 = h5.reindex(h5["estimate"].abs().sort_values(ascending=False).index).head(
+            15
+        )
         h5 = h5.sort_values("estimate")
         fig, ax = plt.subplots(figsize=(8, 6))
         ax.errorbar(

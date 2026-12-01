@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import numpy as np
 import pandas as pd
-from statsmodels.genmod.families import Binomial
 import statsmodels.formula.api as smf
+from statsmodels.genmod.families import Binomial
 
 from delivery_pulse.hypotheses._binary import fit_binary_hypothesis
 from delivery_pulse.hypotheses.diagnostics import (
