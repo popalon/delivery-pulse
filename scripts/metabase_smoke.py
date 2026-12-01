@@ -80,8 +80,10 @@ def main() -> None:
             "database": database["id"],
             "type": "native",
             "native": {
-                "query": ("SELECT COUNT(*) AS deliveries "
-                    "FROM analytics.delivery_performance_mart")
+                "query": (
+                    "SELECT COUNT(*) AS deliveries "
+                    "FROM analytics.delivery_performance_mart"
+                )
             },
             "parameters": [],
         },
@@ -95,8 +97,9 @@ def main() -> None:
         "health": "ok",
         "postgres_query_rows": rows,
         "metabase_version": properties.get("version"),
-        "scope": ("Real Metabase native SQL query; "
-            "six portfolio figures are Python exports"),
+        "scope": (
+            "Real Metabase native SQL query; six portfolio figures are Python exports"
+        ),
     }
     output = Path(os.environ["PORTFOLIO_OUTPUT"]) / "metabase-smoke.json"
     output.write_text(json.dumps(result, indent=2) + "\n")
