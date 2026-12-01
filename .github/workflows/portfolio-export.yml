@@ -1,0 +1,43 @@
+name: Export portfolio evidence for local review
+on:
+  push:
+    branches: [portfolio/iteration-1-2-hardening]
+    paths: [scripts/export-ready.json]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  export-evidence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: delivery-pulse-full-demo
+          run-id: 46553055786
+          github-token: ${{ github.token }}
+          path: evidence
+      - name: Expose selected synthetic figures and summaries to approved log reader
+        run: |
+          python - <<'PY'
+          import base64, hashlib, json, pathlib
+          root = pathlib.Path('evidence')
+          selected = []
+          for path in sorted(root.rglob('*')):
+              if not path.is_file():
+                  continue
+              rel = path.relative_to(root)
+              allowed = (rel.parts[0] in {'figures', 'screenshots', 'hh'} and path.suffix == '.png')
+              allowed |= str(rel) in {'run-summary.json', 'metabase-smoke.json', 'baseline-wheel.json', 'pytest-warnings.json', 'pytest.xml', 'results.json', 'environment.txt', 'failure-dom.txt'}
+              allowed |= path.suffix in {'.json', '.md'} and rel.parts[0] in {'quality', 'hypotheses', 'recommendations', 'eda'}
+              if not allowed:
+                  continue
+              data = path.read_bytes()
+              print('PORTFOLIO_FILE ' + json.dumps({'path':str(rel), 'size':len(data), 'sha256':hashlib.sha256(data).hexdigest()}))
+              encoded = base64.b64encode(data).decode()
+              for start in range(0, len(encoded), 6000):
+                  print('PORTFOLIO_CHUNK ' + encoded[start:start+6000])
+              print('PORTFOLIO_END')
+              selected.append(str(rel))
+          print('PORTFOLIO_EXPORT_COUNT', len(selected))
+          PY
