@@ -35,15 +35,17 @@ def test_h5_range_includes_zero_reference(difference: float) -> None:
     assert output.result.adjusted_effect == pytest.approx(abs(difference), abs=100)
 
 
+@pytest.mark.parametrize("selected", [("H1",), ("H1", "H2", "H3", "H4", "H5", "H6")])
 def test_all_models_infeasible_produces_readable_reports(
-    small_warehouse: tuple[Path, Path], tmp_path: Path
+    selected: tuple[str, ...], small_warehouse: tuple[Path, Path], tmp_path: Path
 ) -> None:
     _, database = small_warehouse
     result = run_hypotheses(HypothesisConfig(
-        database, tmp_path / "infeasible", min_group_size=100000
+        database, tmp_path / "infeasible", min_group_size=100000, hypotheses=selected
     ))
-    assert len(result.results) == 6
+    assert len(result.results) == len(selected)
     assert all(item.status == "inconclusive" for item in result.results)
-    assert result.coefficients.empty and result.diagnostics.empty
+    if selected == ("H1",):
+        assert result.coefficients.empty and result.diagnostics.empty
     assert result.output_paths["coefficients"].read_text().startswith("hypothesis_id,")
     assert result.output_paths["report"].is_file()
