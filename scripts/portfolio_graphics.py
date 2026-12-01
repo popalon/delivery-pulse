@@ -97,12 +97,12 @@ def main() -> None:
     ax.set(xlim=(0, 1), ylim=(0, 1))
     ax.axis("off")
     ax.set_title(f"{name} - архитектура", fontsize=24, pad=20)
-    positions = [(.06+i*.235, .65) for i in range(4)] + [
-        (.06+(3-i)*.235, .28) for i in range(4)
+    positions = [(0.06 + i * 0.235, 0.65) for i in range(4)] + [
+        (0.06 + (3 - i) * 0.235, 0.28) for i in range(4)
     ]
     if not delivery:
-        positions = [(.08+i*.32, .65) for i in range(3)] + [
-            (.08+(2-i)*.32, .28) for i in range(3)
+        positions = [(0.08 + i * 0.32, 0.65) for i in range(3)] + [
+            (0.08 + (2 - i) * 0.32, 0.28) for i in range(3)
         ]
     for label, (x, y) in zip(labels, positions, strict=True):
         ax.add_patch(
@@ -133,18 +133,22 @@ def main() -> None:
     for source, target in edges:
         x, y = positions[source]
         u, v = positions[target]
-        if abs(y-v) < .01:
-            if abs(x-u) > .4:
-                ax.plot([x+.095, x+.095, u+.095], [y, .16, .16], color=TEAL)
-                start, end = (u+.095, .16), (u+.095, v)
+        if abs(y - v) < 0.01:
+            if abs(x - u) > 0.4:
+                ax.plot([x + 0.095, x + 0.095, u + 0.095], [y, 0.16, 0.16], color=TEAL)
+                start, end = (u + 0.095, 0.16), (u + 0.095, v)
             elif u > x:
-                start, end = (x+.19, y+.075), (u, v+.075)
+                start, end = (x + 0.19, y + 0.075), (u, v + 0.075)
             else:
-                start, end = (x, y+.075), (u+.19, v+.075)
+                start, end = (x, y + 0.075), (u + 0.19, v + 0.075)
         else:
-            start, end = (x+.095, y), (u+.095, v+.15)
-        ax.annotate("", xy=end, xytext=start,
-            arrowprops={"arrowstyle":"->", "color":TEAL, "lw":2})
+            start, end = (x + 0.095, y), (u + 0.095, v + 0.15)
+        ax.annotate(
+            "",
+            xy=end,
+            xytext=start,
+            arrowprops={"arrowstyle": "->", "color": TEAL, "lw": 2},
+        )
     ax.text(
         0.02,
         0.07,

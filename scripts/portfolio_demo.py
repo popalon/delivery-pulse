@@ -131,9 +131,13 @@ def figures(eda: object, quality: object, hypotheses: object, database: Path) ->
             if item.adjusted_ci_low is None
             else (f"[{item.adjusted_ci_low:.3g}, {item.adjusted_ci_high:.3g}]")
         )
-        p = ("—" if item.p_value_adjusted is None else
-             "< machine precision" if item.p_value_adjusted == 0 else
-             f"{item.p_value_adjusted:.3g}")
+        p = (
+            "—"
+            if item.p_value_adjusted is None
+            else "< machine precision"
+            if item.p_value_adjusted == 0
+            else f"{item.p_value_adjusted:.3g}"
+        )
         rows.append(
             [
                 item.hypothesis_id,
