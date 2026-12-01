@@ -16,4 +16,7 @@ The 1.1 pytest log contains 172 Pandas4Warning occurrences: 41 from the deprecat
 
 ## Demonstration assets
 
-The six overview figures are exported by Python/Matplotlib from a fresh synthetic 50,000-order run. They are not Metabase screenshots. Metabase is tested separately through a real native SQL query against the published PostgreSQL marts. Workflow outputs include versions, data quality, source-status reconciliation, mart counts, six hypotheses, recommendations and PostgreSQL validation. Heavier runs require an explicit scripts/demo-ready.json change; ordinary commits do not trigger them.
+The six overview figures are exported by Python/Matplotlib from a fresh synthetic 50,000-order run. They are not Metabase screenshots. Metabase is tested separately through a real native SQL query against the published PostgreSQL marts. Workflow outputs include versions, data quality, source-status reconciliation, mart counts, six hypotheses, recommendations and PostgreSQL validation. The full demonstration is opt-in via workflow_dispatch; ordinary commits do not trigger it. Temporary Codex export/format workflows and marker JSON files were removed in iteration 1.3.
+
+
+Iteration 1.3: run portfolio-demo.yml manually with workflow_dispatch after the workflow is available on the default branch. The demo recalculates from source and does not download prior artifacts. Temporary export/format workflows and marker JSON files have been removed; historical evidence is retained in the local portfolio workspace.

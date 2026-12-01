@@ -1,8 +1,5 @@
 name: Full portfolio demonstration
 on:
-  push:
-    branches: [portfolio/iteration-1-2-hardening]
-    paths: [scripts/demo-ready.json]
   workflow_dispatch:
 permissions:
   contents: read
@@ -25,8 +22,6 @@ jobs:
           echo "PORTFOLIO_OUTPUT=$RUNNER_TEMP/portfolio-output" >> "$GITHUB_ENV"
           echo "DP_WARNINGS_JSON=$RUNNER_TEMP/portfolio-output/pytest-warnings.json" >> "$GITHUB_ENV"
       - uses: actions/checkout@v6
-        with:
-          fetch-depth: 0
       - uses: actions/setup-python@v6
         with:
           python-version: '3.11'
@@ -37,19 +32,8 @@ jobs:
       - run: docker compose -p portfolio-ci up -d --wait
       - name: Complete pytest including real PostgreSQL and warning inventory
         run: python -m pytest -p scripts.warnings_plugin --junitxml="$PORTFOLIO_OUTPUT/pytest.xml"
-      - name: Reproduce baseline wheel failure, then validate candidate wheel
-        run: |
-          mkdir -p "$RUNNER_TEMP/baseline-wheel"
-          git archive 613ea906f6b2be4c1dde3cb34fac719e0bcc5438 | tar -x -C "$RUNNER_TEMP/baseline-wheel"
-          python - <<'PY'
-          import json, os, pathlib, subprocess, sys
-          result = subprocess.run([sys.executable, 'scripts/wheel_smoke.py', os.environ['RUNNER_TEMP'] + '/baseline-wheel'], capture_output=True, text=True)
-          report = {'baseline_exit_code': result.returncode, 'stderr_tail': result.stderr[-5000:], 'stdout_tail': result.stdout[-3000:]}
-          pathlib.Path(os.environ['PORTFOLIO_OUTPUT'], 'baseline-wheel.json').write_text(json.dumps(report, indent=2))
-          assert result.returncode != 0, 'baseline wheel unexpectedly passed; investigate before claiming reproduction'
-          print('BASELINE_WHEEL_REPRODUCED', result.returncode)
-          PY
-          python scripts/wheel_smoke.py
+      - name: Validate installed wheel outside checkout
+        run: python scripts/wheel_smoke.py
       - run: python scripts/portfolio_demo.py
       - run: python scripts/metabase_smoke.py
       - run: python scripts/portfolio_graphics.py

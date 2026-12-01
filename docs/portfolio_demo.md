@@ -30,3 +30,6 @@
 ![Архитектура](assets/portfolio/architecture.png)
 
 Воспроизведение: workflow portfolio-demo.yml (workflow_dispatch); scripts/portfolio_demo.py. Повторный запуск моделей может менять численно неустойчивый H4; статус inconclusive обязателен. Индивидуальный коэффициент не даёт CI диапазона H5. Рекомендации являются предложениями для пилотов, не доказанной экономией.
+
+
+Iteration 1.3: run portfolio-demo.yml manually with workflow_dispatch after the workflow is available on the default branch. The demo recalculates from source and does not download prior artifacts. Temporary export/format workflows and marker JSON files have been removed; historical evidence is retained in the local portfolio workspace.
