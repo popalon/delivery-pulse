@@ -92,11 +92,14 @@ def figures(eda: object, quality: object, hypotheses: object, database: Path) ->
             GROUP BY calendar_month ORDER BY calendar_month
         """).fetchdf()
     fig, axes = plt.subplots(1, 2, figsize=(12, 6))
-    labels = pd.to_datetime(fleet["calendar_month"]).dt.strftime("%b")
+    labels = pd.to_datetime(fleet["calendar_month"]).dt.strftime("%Y-%m")
     axes[0].bar(labels, fleet["breakdowns"], color=ORANGE)
     axes[0].set(title="Fleet Reliability", ylabel="Breakdown events")
     axes[1].plot(labels, fleet["rate"], marker="o", color=BLUE)
     axes[1].set(title="Exposure-adjusted rate", ylabel="Breakdowns / 10,000 actual km")
+    for axis in axes:
+        axis.tick_params(axis="x", labelrotation=60)
+        axis.set_ylim(bottom=0)
     save(fig, "04-fleet-reliability.png")
     fig, axes = plt.subplots(1, 2, figsize=(12, 6))
     counts = [quality.critical_count, quality.error_count, quality.warning_count]
@@ -128,7 +131,9 @@ def figures(eda: object, quality: object, hypotheses: object, database: Path) ->
             if item.adjusted_ci_low is None
             else (f"[{item.adjusted_ci_low:.3g}, {item.adjusted_ci_high:.3g}]")
         )
-        p = "—" if item.p_value_adjusted is None else f"{item.p_value_adjusted:.3g}"
+        p = ("—" if item.p_value_adjusted is None else
+             "< machine precision" if item.p_value_adjusted == 0 else
+             f"{item.p_value_adjusted:.3g}")
         rows.append(
             [
                 item.hypothesis_id,

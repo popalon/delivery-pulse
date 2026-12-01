@@ -10,13 +10,30 @@ jobs:
   export-evidence:
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    env:
+      MPLBACKEND: Agg
     steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - run: python -m pip install matplotlib pandas duckdb==1.5.6 ruff
+      - name: Format only the reviewed figure scripts
+        run: |
+          python -m ruff check --select I,F401 --fix scripts/portfolio_graphics.py scripts/refresh_figures.py scripts/portfolio_demo.py
+          python -m ruff format scripts/portfolio_graphics.py scripts/refresh_figures.py scripts/portfolio_demo.py
       - uses: actions/download-artifact@v4
         with:
           name: delivery-pulse-full-demo
           run-id: 46553055786
           github-token: ${{ github.token }}
           path: evidence
+      - name: Regenerate reviewed graphics from saved numeric results
+        run: |
+          PORTFOLIO_OUTPUT=evidence python scripts/portfolio_graphics.py
+          python scripts/refresh_figures.py evidence
+          mkdir -p evidence/_source
+          cp --parents scripts/portfolio_graphics.py scripts/refresh_figures.py scripts/portfolio_demo.py evidence/_source
       - name: Expose selected synthetic figures and summaries to approved log reader
         run: |
           python - <<'PY'
@@ -27,8 +44,8 @@ jobs:
               if not path.is_file():
                   continue
               rel = path.relative_to(root)
-              allowed = (rel.parts[0] in {'figures', 'screenshots', 'hh'} and path.suffix == '.png')
-              allowed |= str(rel) in {'run-summary.json', 'metabase-smoke.json', 'baseline-wheel.json', 'pytest-warnings.json', 'pytest.xml', 'results.json', 'environment.txt', 'failure-dom.txt'}
+              allowed = path.suffix == '.png' or rel.parts[0] == '_source'
+              allowed |= str(rel) in {'run-summary.json', 'metabase-smoke.json', 'baseline-wheel.json', 'pytest-warnings.json', 'pytest.xml', 'results.json', 'environment.txt', 'failure-dom.txt', 'fleet-plot-data.csv'}
               allowed |= path.suffix in {'.json', '.md'} and rel.parts[0] in {'quality', 'hypotheses', 'recommendations', 'eda'}
               if not allowed:
                   continue
@@ -41,3 +58,8 @@ jobs:
               selected.append(str(rel))
           print('PORTFOLIO_EXPORT_COUNT', len(selected))
           PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: delivery-pulse-reviewed-assets
+          path: evidence
+          retention-days: 7
