@@ -355,3 +355,61 @@ def test_sql_contains_no_machine_specific_paths() -> None:
     assert "/home/" not in sql_text
     assert "popalon" not in sql_text
     assert "\\users\\" not in sql_text
+
+
+@pytest.mark.parametrize(
+    ("event_costs", "expected_extra"),
+    [
+        ([], Decimal("0.00")),
+        ([None], None),
+        ([Decimal("5.00"), None], None),
+        ([Decimal("0.00")], Decimal("0.00")),
+        ([Decimal("5.00"), Decimal("7.50")], Decimal("12.50")),
+    ],
+)
+def test_financial_mart_preserves_unknown_event_costs(
+    event_costs: list[Decimal | None],
+    expected_extra: Decimal | None,
+) -> None:
+    """Distinguish no events from unknown costs in nullable source relations."""
+    connection = duckdb.connect(":memory:")
+    try:
+        connection.execute(
+            """
+            CREATE TABLE orders AS
+            SELECT 1 AS order_id, 1 AS customer_id, 1 AS route_id,
+                   'standard' AS priority, 100::DECIMAL(14, 2) AS quoted_revenue;
+            CREATE TABLE deliveries AS
+            SELECT 1 AS delivery_id, 1 AS order_id, 'delivered' AS delivery_status,
+                   0::DECIMAL(14, 2) AS penalty_amount,
+                   10::DECIMAL(14, 2) AS fuel_cost,
+                   10::DECIMAL(14, 2) AS driver_cost,
+                   0::DECIMAL(14, 2) AS toll_cost,
+                   0::DECIMAL(14, 2) AS maintenance_allocated_cost,
+                   0::DECIMAL(14, 2) AS other_cost;
+            CREATE TABLE route_events(delivery_id INTEGER, extra_cost DECIMAL(14, 2));
+            """
+        )
+        for cost in event_costs:
+            connection.execute("INSERT INTO route_events VALUES (1, ?)", [cost])
+        sql = (
+            Path(__file__).resolve().parents[1]
+            / "sql/marts/002_delivery_financial_mart.sql"
+        )
+        connection.execute(sql.read_text(encoding="utf-8"))
+        row = connection.execute(
+            "SELECT event_extra_cost, financial_data_complete, "
+            "total_delivery_cost, delivery_profit FROM delivery_financial_mart"
+        ).fetchone()
+    finally:
+        connection.close()
+
+    if expected_extra is None:
+        assert row == (None, False, None, None)
+    else:
+        assert row == (
+            expected_extra,
+            True,
+            Decimal("20.00") + expected_extra,
+            Decimal("80.00") - expected_extra,
+        )

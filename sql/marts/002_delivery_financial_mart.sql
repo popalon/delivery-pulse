@@ -26,7 +26,10 @@ components AS (
         d.toll_cost,
         d.maintenance_allocated_cost,
         d.other_cost,
-        coalesce(e.event_extra_cost, 0::DECIMAL(14, 2)) AS event_extra_cost,
+        CASE
+            WHEN e.delivery_id IS NULL THEN 0::DECIMAL(14, 2)
+            ELSE e.event_extra_cost
+        END AS event_extra_cost,
         o.quoted_revenue IS NOT NULL
             AND d.penalty_amount IS NOT NULL
             AND d.fuel_cost IS NOT NULL
@@ -34,7 +37,7 @@ components AS (
             AND d.toll_cost IS NOT NULL
             AND d.maintenance_allocated_cost IS NOT NULL
             AND d.other_cost IS NOT NULL
-            AND coalesce(e.event_extra_cost, 0::DECIMAL(14, 2)) IS NOT NULL
+            AND (e.delivery_id IS NULL OR e.event_extra_cost IS NOT NULL)
             AS financial_data_complete
     FROM deliveries AS d
     JOIN orders AS o USING (order_id)

@@ -1,13 +1,15 @@
 # DeliveryPulse
 
-DeliveryPulse - завершённый портфолио-проект аналитики данных вымышленной
+DeliveryPulse — портфолио-проект аналитики данных вымышленной
 логистической компании. Он воспроизводит полный путь от генерации и контроля
 качества синтетических данных до SQL-витрин, EDA, проверки гипотез и
 evidence-based бизнес-рекомендаций. DuckDB служит источником истины, а
 PostgreSQL и Metabase образуют дополнительный publish- и BI-контур.
 
-> **Статус:** этапы 1–8 завершены · portfolio release **v1.0.x** · все данные
-> синтетические.
+> **Версия пакета: 1.0.2.** Все данные синтетические.
+> Начните с [краткого аналитического кейса](docs/executive_summary.md) и
+> [обзора проекта](docs/portfolio_walkthrough.md).
+> CI использует Python 3.11; более новые версии требуют отдельной проверки.
 
 ## Ключевые возможности
 
@@ -194,7 +196,7 @@ python -m pip install -e ".[dev]"
 ## Установка на Windows PowerShell
 
 ```powershell
-py -m venv .venv
+python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
 python -m pip install -e ".[dev]"
