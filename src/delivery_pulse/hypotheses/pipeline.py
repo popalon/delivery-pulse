@@ -125,13 +125,40 @@ def run_hypotheses(config: HypothesisConfig) -> HypothesisRunResult:
         [output.result for output in outputs],
         alpha=config.alpha,
     )
-    coefficients = pd.concat(
-        [output.coefficients for output in outputs if not output.coefficients.empty],
-        ignore_index=True,
+    coefficient_frames = [
+        output.coefficients for output in outputs if not output.coefficients.empty
+    ]
+    diagnostic_frames = [
+        output.diagnostics for output in outputs if not output.diagnostics.empty
+    ]
+    coefficients = (
+        pd.concat(coefficient_frames, ignore_index=True)
+        if coefficient_frames
+        else pd.DataFrame(
+            columns=[
+                "hypothesis_id",
+                "model_name",
+                "term",
+                "estimate",
+                "ci_low",
+                "ci_high",
+                "p_value",
+            ]
+        )
     )
-    diagnostics = pd.concat(
-        [output.diagnostics for output in outputs if not output.diagnostics.empty],
-        ignore_index=True,
+    diagnostics = (
+        pd.concat(diagnostic_frames, ignore_index=True)
+        if diagnostic_frames
+        else pd.DataFrame(
+            columns=[
+                "hypothesis_id",
+                "model_name",
+                "diagnostic",
+                "value",
+                "passed",
+                "message",
+            ]
+        )
     )
     figure_dir = config.output_dir / "figures"
     figures = build_figures(results, coefficients, diagnostics, figure_dir)

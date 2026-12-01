@@ -21,7 +21,7 @@ services:
       - analytics
 
   metabase:
-    image: metabase/metabase:v0.50
+    image: metabase/metabase:v0.63.22.5
     restart: unless-stopped
     depends_on:
       postgres:

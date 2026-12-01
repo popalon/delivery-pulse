@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 import pandas as pd
-import statsmodels.api as sm
 import statsmodels.formula.api as smf
+from statsmodels.genmod.families import Binomial
 
 from delivery_pulse.hypotheses._binary import fit_binary_hypothesis
 from delivery_pulse.hypotheses.diagnostics import (
@@ -45,7 +45,7 @@ def run_h2(frame: pd.DataFrame, feasibility: FeasibilityResult) -> ModelOutput:
         lambda: smf.glm(
             NO_EVENT_FORMULA,
             data=delivered,
-            family=sm.families.Binomial(),
+            family=Binomial(),
         ).fit(cov_type="HC3")
     )
     return ModelOutput(

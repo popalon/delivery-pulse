@@ -1,0 +1,49 @@
+name: Full portfolio demonstration
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  full-demo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      MPLBACKEND: Agg
+      OPENBLAS_NUM_THREADS: '2'
+      POSTGRES_DB: delivery_pulse
+      POSTGRES_USER: portfolio_ci
+      POSTGRES_PASSWORD: synthetic-ci-only
+      POSTGRES_PORT: '5432'
+      METABASE_PORT: '3000'
+      DELIVERY_PULSE_TEST_POSTGRES: 'host=127.0.0.1 port=5432 dbname=delivery_pulse user=portfolio_ci password=synthetic-ci-only'
+    steps:
+      - name: Set disposable runtime paths
+        run: |
+          echo "PORTFOLIO_OUTPUT=$RUNNER_TEMP/portfolio-output" >> "$GITHUB_ENV"
+          echo "DP_WARNINGS_JSON=$RUNNER_TEMP/portfolio-output/pytest-warnings.json" >> "$GITHUB_ENV"
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -e '.[dev,postgres]' build
+      - run: mkdir -p "$PORTFOLIO_OUTPUT"
+      - run: python -m pip freeze > "$PORTFOLIO_OUTPUT/environment.txt"
+      - run: docker compose -p portfolio-ci config --quiet
+      - run: docker compose -p portfolio-ci up -d --wait
+      - name: Complete pytest including real PostgreSQL and warning inventory
+        run: python -m pytest -p scripts.warnings_plugin --junitxml="$PORTFOLIO_OUTPUT/pytest.xml"
+      - name: Validate installed wheel outside checkout
+        run: python scripts/wheel_smoke.py
+      - run: python scripts/portfolio_demo.py
+      - run: python scripts/metabase_smoke.py
+      - run: python scripts/portfolio_graphics.py
+      - name: Save reproducible reports and real figures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: delivery-pulse-full-demo
+          path: ${{ env.PORTFOLIO_OUTPUT }}
+          retention-days: 7
+      - name: Stop disposable CI stack
+        if: always()
+        run: docker compose -p portfolio-ci down -v

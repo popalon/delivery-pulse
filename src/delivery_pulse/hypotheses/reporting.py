@@ -76,98 +76,95 @@ def build_figures(
     """Build the seven pre-specified hypothesis figures."""
     by_id = {result.hypothesis_id: result for result in results}
     paths = {
-        "h1_effect": _effect_chart(
-            by_id["H1"],
-            output_dir / "01_h1_loading_delay.png",
-            "H1: loading delay и риск опоздания",
-        ),
-        "h2_effect": _effect_chart(
-            by_id["H2"],
-            output_dir / "02_h2_express.png",
-            "H2: express против standard",
-        ),
-        "h3_effect": _effect_chart(
-            by_id["H3"],
-            output_dir / "03_h3_breakdown_loss.png",
-            "H3: breakdown и риск убытка",
-        ),
+        f"{key.lower()}_effect": _effect_chart(by_id[key], output_dir / filename, title)
+        for key, filename, title in (
+            ("H1", "01_h1_loading_delay.png", "H1: loading delay и риск опоздания"),
+            ("H2", "02_h2_express.png", "H2: express против standard"),
+            ("H3", "03_h3_breakdown_loss.png", "H3: breakdown и риск убытка"),
+        )
+        if key in by_id
     }
-    h4 = coefficients.loc[
-        (coefficients["hypothesis_id"] == "H4")
-        & coefficients["term"].eq("had_scheduled_maintenance_previous_month")
-        & coefficients["ci_low"].notna()
-        & coefficients["ci_high"].notna()
-    ].copy()
-    fig, ax = plt.subplots(figsize=(7.5, 4.4))
-    if not h4.empty:
-        for column in ("estimate", "ci_low", "ci_high"):
-            h4[column] = pd.to_numeric(h4[column], errors="coerce")
-        h4 = h4.dropna(subset=["estimate", "ci_low", "ci_high"])
-        h4["log_estimate"] = np.log10(h4["estimate"])
-        h4["log_ci_low"] = np.log10(h4["ci_low"])
-        h4["log_ci_high"] = np.log10(h4["ci_high"])
+    if "H4" in by_id:
+        h4 = coefficients.loc[
+            (coefficients["hypothesis_id"] == "H4")
+            & coefficients["term"].eq("had_scheduled_maintenance_previous_month")
+            & coefficients["ci_low"].notna()
+            & coefficients["ci_high"].notna()
+        ].copy()
+        fig, ax = plt.subplots(figsize=(7.5, 4.4))
+        if not h4.empty:
+            for column in ("estimate", "ci_low", "ci_high"):
+                h4[column] = pd.to_numeric(h4[column], errors="coerce")
+            h4 = h4.dropna(subset=["estimate", "ci_low", "ci_high"])
+            h4["log_estimate"] = np.log10(h4["estimate"])
+            h4["log_ci_low"] = np.log10(h4["ci_low"])
+            h4["log_ci_high"] = np.log10(h4["ci_high"])
+            ax.errorbar(
+                h4["log_estimate"],
+                np.arange(len(h4)),
+                xerr=[
+                    h4["log_estimate"] - h4["log_ci_low"],
+                    h4["log_ci_high"] - h4["log_estimate"],
+                ],
+                fmt="o",
+                color=BLUE,
+                capsize=4,
+            )
+            ax.set_yticks(np.arange(len(h4)), h4["model_name"])
+        ax.axvline(0, color=INK, linestyle="--")
+        ax.set_xlabel(f"log10(IRR), полный 95% CI; n={by_id['H4'].observations}")
+        ax.set_title("H4: нестабильная оценка профилактики — inconclusive")
+        ax.grid(axis="x", color=GREY)
+        ax.spines[["top", "right"]].set_visible(False)
+        paths["h4_rates"] = _save(fig, output_dir / "04_h4_breakdown_rates.png")
+
+    if "H5" in by_id:
+        h5 = coefficients.loc[
+            (coefficients["hypothesis_id"] == "H5")
+            & (coefficients["model_name"] == "customer_fixed_effects_hc3")
+            & coefficients["term"].str.startswith("C(customer_id)")
+        ].copy()
+        h5 = h5.reindex(h5["estimate"].abs().sort_values(ascending=False).index).head(
+            15
+        )
+        h5 = h5.sort_values("estimate")
+        fig, ax = plt.subplots(figsize=(8, 6))
         ax.errorbar(
-            h4["log_estimate"],
-            np.arange(len(h4)),
-            xerr=[
-                h4["log_estimate"] - h4["log_ci_low"],
-                h4["log_ci_high"] - h4["log_estimate"],
-            ],
+            h5["estimate"],
+            np.arange(len(h5)),
+            xerr=[h5["estimate"] - h5["ci_low"], h5["ci_high"] - h5["estimate"]],
             fmt="o",
             color=BLUE,
-            capsize=4,
+            capsize=3,
         )
-        ax.set_yticks(np.arange(len(h4)), h4["model_name"])
-    ax.axvline(0, color=INK, linestyle="--")
-    ax.set_xlabel(f"log10(IRR), полный 95% CI; n={by_id['H4'].observations}")
-    ax.set_title("H4: нестабильная оценка профилактики — inconclusive")
-    ax.grid(axis="x", color=GREY)
-    ax.spines[["top", "right"]].set_visible(False)
-    paths["h4_rates"] = _save(fig, output_dir / "04_h4_breakdown_rates.png")
+        ax.axvline(0, color=INK, linestyle="--")
+        ax.set_yticks(np.arange(len(h5)), h5["term"].str.extract(r"\[T\.(.+)\]")[0])
+        ax.set_xlabel(f"Скорректированный эффект, RUB; n={by_id['H5'].observations}")
+        ax.set_title("H5: крупнейшие клиентские fixed effects")
+        ax.grid(axis="x", color=GREY)
+        ax.spines[["top", "right"]].set_visible(False)
+        paths["h5_clients"] = _save(fig, output_dir / "05_h5_customer_effects.png")
 
-    h5 = coefficients.loc[
-        (coefficients["hypothesis_id"] == "H5")
-        & (coefficients["model_name"] == "customer_fixed_effects_hc3")
-        & coefficients["term"].str.startswith("C(customer_id)")
-    ].copy()
-    h5 = h5.reindex(h5["estimate"].abs().sort_values(ascending=False).index).head(15)
-    h5 = h5.sort_values("estimate")
-    fig, ax = plt.subplots(figsize=(8, 6))
-    ax.errorbar(
-        h5["estimate"],
-        np.arange(len(h5)),
-        xerr=[h5["estimate"] - h5["ci_low"], h5["ci_high"] - h5["estimate"]],
-        fmt="o",
-        color=BLUE,
-        capsize=3,
-    )
-    ax.axvline(0, color=INK, linestyle="--")
-    ax.set_yticks(np.arange(len(h5)), h5["term"].str.extract(r"\[T\.(.+)\]")[0])
-    ax.set_xlabel(f"Скорректированный эффект, RUB; n={by_id['H5'].observations}")
-    ax.set_title("H5: крупнейшие клиентские fixed effects")
-    ax.grid(axis="x", color=GREY)
-    ax.spines[["top", "right"]].set_visible(False)
-    paths["h5_clients"] = _save(fig, output_dir / "05_h5_customer_effects.png")
-
-    h6_diagnostic = diagnostics.loc[diagnostics["hypothesis_id"] == "H6"]
-    overload_losses = (
-        by_id["H6"].events
-        if h6_diagnostic.empty
-        else int(float(h6_diagnostic.iloc[0]["value"]))
-    )
-    fig, ax = plt.subplots(figsize=(7.5, 4.4))
-    ax.bar(
-        ["overload", "normal"],
-        [by_id["H6"].exposed, by_id["H6"].unexposed],
-        color=[ORANGE, BLUE],
-    )
-    ax.set_yscale("log")
-    ax.set_ylabel("Число доставок, log scale")
-    ax.set_title(
-        f"H6: размер заранее заданных групп; overload losses={overload_losses}"
-    )
-    ax.spines[["top", "right"]].set_visible(False)
-    paths["h6_segments"] = _save(fig, output_dir / "06_h6_overload_cells.png")
+    if "H6" in by_id:
+        h6_diagnostic = diagnostics.loc[diagnostics["hypothesis_id"] == "H6"]
+        overload_losses = (
+            by_id["H6"].events
+            if h6_diagnostic.empty
+            else int(float(h6_diagnostic.iloc[0]["value"]))
+        )
+        fig, ax = plt.subplots(figsize=(7.5, 4.4))
+        ax.bar(
+            ["overload", "normal"],
+            [by_id["H6"].exposed, by_id["H6"].unexposed],
+            color=[ORANGE, BLUE],
+        )
+        ax.set_yscale("log")
+        ax.set_ylabel("Число доставок, log scale")
+        ax.set_title(
+            f"H6: размер заранее заданных групп; overload losses={overload_losses}"
+        )
+        ax.spines[["top", "right"]].set_visible(False)
+        paths["h6_segments"] = _save(fig, output_dir / "06_h6_overload_cells.png")
 
     forest = [
         result

@@ -109,8 +109,8 @@ def run_h5(
         ignore_index=True,
     )
     adjusted_range = float(
-        customer_coefficients["estimate"].max()
-        - customer_coefficients["estimate"].min()
+        max(0.0, customer_coefficients["estimate"].max())
+        - min(0.0, customer_coefficients["estimate"].min())
     )
     large_significant = bool(
         (
@@ -158,8 +158,8 @@ def run_h5(
             None,
             "adjusted_customer_effect_range",
             adjusted_range,
-            float(customer_coefficients["ci_low"].min()),
-            float(customer_coefficients["ci_high"].max()),
+            None,  # Individual coefficient intervals are not an interval for a range.
+            None,
             None,
             None,
             None,
@@ -171,7 +171,8 @@ def run_h5(
             (
                 f"{len(eligible)} customers passed the volume threshold; "
                 "client coefficients use a separate BH family. "
-                "No hierarchical shrinkage is applied."
+                "The range includes the zero reference effect. "
+                "No range confidence interval or hierarchical shrinkage is applied."
             ),
         ),
         coefficients,

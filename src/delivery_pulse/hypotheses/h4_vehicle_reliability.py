@@ -6,8 +6,8 @@ from typing import Any
 
 import numpy as np
 import pandas as pd
-import statsmodels.api as sm
 import statsmodels.formula.api as smf
+from statsmodels.genmod.families import Poisson
 
 from delivery_pulse.hypotheses.diagnostics import (
     capture_model_fit,
@@ -32,7 +32,7 @@ def _fit_count(frame: pd.DataFrame, exposure: str) -> tuple[Any, str, float, lis
         lambda: smf.glm(
             FORMULA,
             data=frame,
-            family=sm.families.Poisson(),
+            family=Poisson(),
             offset=offset,
         ).fit(cov_type="HC3")
     )
