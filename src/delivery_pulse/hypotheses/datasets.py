@@ -7,11 +7,11 @@ from pathlib import Path
 import pandas as pd
 
 from delivery_pulse.analysis.loader import open_read_only
-from delivery_pulse.paths import get_project_paths
+from delivery_pulse.paths import get_sql_root
 
 
 def _read_sql(name: str) -> str:
-    path = get_project_paths().sql / "hypotheses" / name
+    path = get_sql_root() / "hypotheses" / name
     return path.read_text(encoding="utf-8")
 
 

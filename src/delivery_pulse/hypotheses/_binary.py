@@ -6,8 +6,8 @@ from collections.abc import Callable
 
 import numpy as np
 import pandas as pd
-import statsmodels.api as sm
 import statsmodels.formula.api as smf
+from statsmodels.genmod.families import Binomial
 
 from delivery_pulse.hypotheses.diagnostics import (
     PerfectSeparationError,
@@ -81,7 +81,7 @@ def fit_binary_hypothesis(
             lambda: smf.glm(
                 formula,
                 data=modeling,
-                family=sm.families.Binomial(),
+                family=Binomial(),
             ).fit(cov_type="HC3")
         )
     except (PerfectSeparationError, np.linalg.LinAlgError) as error:

@@ -11,8 +11,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import pytest
-import statsmodels.api as sm
 import statsmodels.formula.api as smf
+from statsmodels.genmod.families import Binomial, Poisson
 
 from delivery_pulse.generation import GenerationConfig, generate_dataset
 from delivery_pulse.hypotheses._binary import fit_binary_hypothesis
@@ -21,6 +21,7 @@ from delivery_pulse.hypotheses.diagnostics import (
     standardized_risk_difference,
 )
 from delivery_pulse.hypotheses.feasibility import assess_feasibility
+from delivery_pulse.hypotheses.h5_customer_margin import run_h5
 from delivery_pulse.hypotheses.models import FeasibilityResult, HypothesisConfig
 from delivery_pulse.hypotheses.multiple_testing import (
     benjamini_hochberg,
@@ -46,7 +47,7 @@ def test_crude_and_adjusted_binary_effects() -> None:
     fitted = smf.glm(
         "outcome ~ exposure + control",
         data=frame,
-        family=sm.families.Binomial(),
+        family=Binomial(),
     ).fit(cov_type="HC3")
     adjusted, adjusted_low, adjusted_high = standardized_risk_difference(
         fitted, frame, "exposure"
@@ -69,7 +70,7 @@ def test_poisson_offset_recovers_rate_ratio() -> None:
     model = smf.glm(
         "events ~ exposed",
         data=frame,
-        family=sm.families.Poisson(),
+        family=Poisson(),
         offset=np.log(frame["exposure"]),
     ).fit()
 
@@ -237,3 +238,53 @@ def test_cli_expected_code_and_sql_paths(
     assert completed.returncode == 1, completed.stderr
     assert "/home/" not in sql_text
     assert "popalon" not in sql_text
+
+
+@pytest.mark.parametrize("difference", [-6000.0, 6000.0])
+def test_h5_range_includes_zero_reference(difference: float) -> None:
+    rng = np.random.default_rng(42)
+    customer = np.repeat(["a", "b"], 100)
+    frame = pd.DataFrame(
+        {
+            "customer_id": customer,
+            "delivery_profit": 10000
+            + (customer == "b") * difference
+            + rng.normal(0, 100, 200),
+            "financial_data_complete": 1,
+            "distance_planned_1000km": rng.uniform(1, 2, 200),
+            "route_id": "r",
+            "priority": "standard",
+            "cargo_type": "general",
+            "vehicle_type": "truck",
+            "calendar_month": "2024-01",
+            "has_loading_delay": 0,
+            "has_traffic": 0,
+            "has_weather": 0,
+            "has_breakdown": 0,
+            "has_route_deviation": 0,
+        }
+    )
+    feasibility = FeasibilityResult("H5", True, 200, 0, 2, 0, 0, 0.0, 2, None, "test")
+    output = run_h5(frame, feasibility, min_group_size=30, alpha=0.05)
+    assert output.result.adjusted_effect == pytest.approx(abs(difference), abs=100)
+
+
+@pytest.mark.parametrize("selected", [("H1",), ("H1", "H2", "H3", "H4", "H5", "H6")])
+def test_all_models_infeasible_produces_readable_reports(
+    selected: tuple[str, ...], small_warehouse: tuple[Path, Path], tmp_path: Path
+) -> None:
+    _, database = small_warehouse
+    result = run_hypotheses(
+        HypothesisConfig(
+            database,
+            tmp_path / "infeasible",
+            min_group_size=100000,
+            hypotheses=selected,
+        )
+    )
+    assert len(result.results) == len(selected)
+    assert all(item.status == "inconclusive" for item in result.results)
+    if selected == ("H1",):
+        assert result.coefficients.empty and result.diagnostics.empty
+    assert result.output_paths["coefficients"].read_text().startswith("hypothesis_id,")
+    assert result.output_paths["report"].is_file()

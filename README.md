@@ -1,5 +1,11 @@
 # DeliveryPulse
 
+![Executive overview — Python/Matplotlib, synthetic data](docs/assets/portfolio/01-executive-dashboard.png)
+
+![Six pre-specified hypotheses](docs/assets/portfolio/06-hypothesis-testing.png)
+
+Проверенный демонстрационный прогон: **50 000 заказов, 270 DQ-проверок, пять витрин, шесть гипотез**. PostgreSQL и запрос через Metabase проверены в GitHub Actions. Изображения построены Python/Matplotlib. [Галерея и происхождение результатов](docs/portfolio_demo.md).
+
 DeliveryPulse — портфолио-проект аналитики данных вымышленной
 логистической компании. Он воспроизводит полный путь от генерации и контроля
 качества синтетических данных до SQL-витрин, EDA, проверки гипотез и

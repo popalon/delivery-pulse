@@ -10,7 +10,7 @@ from typing import Any
 
 import duckdb
 
-from delivery_pulse.paths import get_project_paths
+from delivery_pulse.paths import get_sql_root
 from delivery_pulse.quality import QualityRunError, run_quality
 from delivery_pulse.quality.models import QualityStatus
 from delivery_pulse.warehouse.connection import connect_database
@@ -90,7 +90,7 @@ def build_warehouse(config: BuildConfig) -> BuildResult:
             )
 
     loaded = read_source_metadata(input_dir)
-    sql_root = (config.sql_dir or get_project_paths().sql).resolve()
+    sql_root = (config.sql_dir or get_sql_root()).resolve()
     database.parent.mkdir(parents=True, exist_ok=True)
     temporary = database.with_name(f".{database.name}.building")
     _cleanup_build_files(temporary)
@@ -195,7 +195,7 @@ def get_baseline_metrics(database: Path, sql_dir: Path | None = None) -> dict[st
     target = database.resolve()
     if not target.is_file():
         raise WarehouseError(f"database does not exist: {target}")
-    sql_root = (sql_dir or get_project_paths().sql).resolve()
+    sql_root = (sql_dir or get_sql_root()).resolve()
     connection = connect_database(target, read_only=True)
     try:
         return query_sql_file(

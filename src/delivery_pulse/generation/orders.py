@@ -19,7 +19,7 @@ def _sample_pickup_times(
     days = pd.date_range(start, end, inclusive="left", freq="D")
     weekday_weight = np.array([1.05, 1.08, 1.05, 1.0, 1.12, 0.68, 0.55], dtype=float)
     seasonal = 1.0 + 0.22 * np.sin(2 * np.pi * (days.month.to_numpy() - 1) / 12)
-    weights = weekday_weight[days.dayofweek.to_numpy()] * seasonal
+    weights = weekday_weight[days.day_of_week.to_numpy()] * seasonal
     selected_days = days[rng.choice(len(days), size=count, p=weights / weights.sum())]
     hours = rng.choice(
         np.arange(6, 21),
