@@ -1,5 +1,7 @@
 # DeliveryPulse
 
+**Русский** · [English](README.en.md)
+
 ![Executive overview — Python/Matplotlib, synthetic data](docs/assets/portfolio/01-executive-dashboard.png)
 
 ![Six pre-specified hypotheses](docs/assets/portfolio/06-hypothesis-testing.png)
